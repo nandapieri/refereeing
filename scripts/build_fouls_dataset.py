@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +15,8 @@ import pandas as pd
 DEFAULT_DATA_ROOT = Path("/Users/fernanda/Projetos/world-cup/data")
 DEFAULT_PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT_DIR = DEFAULT_PROJECT_ROOT / "outputs" / "refereeing"
+STATSBOMB_PITCH_LENGTH = 120.0
+STATSBOMB_PITCH_WIDTH = 80.0
 
 
 def load_json(path: Path) -> Any:
@@ -304,18 +307,122 @@ def build_dataset(data_root: Path) -> pd.DataFrame:
     return df
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--data-root", type=Path, default=DEFAULT_DATA_ROOT)
-    parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
-    args = parser.parse_args()
+def attacking_x(row: pd.Series) -> Any:
+    if row.get("team") == row.get("home_team"):
+        return row.get("location_x")
+    if row.get("team") == row.get("away_team") and pd.notna(row.get("location_x")):
+        return STATSBOMB_PITCH_LENGTH - row.get("location_x")
+    return None
 
-    df = build_dataset(args.data_root)
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    csv_path = args.output_dir / "fouls_dataset.csv"
-    parquet_path = args.output_dir / "fouls_dataset.parquet"
-    summary_path = args.output_dir / "fouls_dataset_summary.json"
 
+def pitch_third(x: Any) -> str | None:
+    if pd.isna(x):
+        return None
+    if x < STATSBOMB_PITCH_LENGTH / 3:
+        return "defensive third"
+    if x < 2 * STATSBOMB_PITCH_LENGTH / 3:
+        return "middle third"
+    return "attacking third"
+
+
+def pitch_lane(y: Any) -> str | None:
+    if pd.isna(y):
+        return None
+    if y < STATSBOMB_PITCH_WIDTH / 5 or y > 4 * STATSBOMB_PITCH_WIDTH / 5:
+        return "wing"
+    if y < 2 * STATSBOMB_PITCH_WIDTH / 5 or y > 3 * STATSBOMB_PITCH_WIDTH / 5:
+        return "half-space"
+    return "central"
+
+
+def distance_to_goal(row: pd.Series) -> float | None:
+    x = row.get("attacking_x")
+    y = row.get("location_y")
+    if pd.isna(x) or pd.isna(y):
+        return None
+    return math.hypot(STATSBOMB_PITCH_LENGTH - x, STATSBOMB_PITCH_WIDTH / 2 - y)
+
+
+def time_bucket(row: pd.Series) -> str | None:
+    period = row.get("period")
+    minute = row.get("minute")
+    if pd.isna(period) or pd.isna(minute):
+        return None
+    if int(period) >= 3:
+        return "ET"
+    minute = int(minute)
+    if minute <= 15:
+        return "0-15"
+    if minute <= 30:
+        return "16-30"
+    if minute <= 45:
+        return "31-45+"
+    if minute <= 60:
+        return "46-60"
+    if minute <= 75:
+        return "61-75"
+    return "76-90+"
+
+
+def game_state(score_diff: Any) -> str | None:
+    if pd.isna(score_diff):
+        return None
+    if score_diff > 0:
+        return "leading"
+    if score_diff < 0:
+        return "trailing"
+    return "drawing"
+
+
+def stage_category(stage: Any) -> str | None:
+    mapping = {
+        "Group Stage": "Group",
+        "Round of 32": "R32",
+        "Round of 16": "R16",
+        "Quarter-finals": "Quarter",
+        "Semi-finals": "Semi",
+        "3rd Place Final": "3rd",
+        "Final": "Final",
+    }
+    if pd.isna(stage):
+        return None
+    return mapping.get(str(stage), str(stage))
+
+
+def card_category(card_type: Any) -> str | None:
+    mapping = {
+        "No Card": "no card",
+        "Yellow Card": "yellow",
+        "Second Yellow": "second yellow",
+        "Red Card": "red",
+    }
+    if pd.isna(card_type):
+        return None
+    return mapping.get(str(card_type), str(card_type).lower())
+
+
+def add_phase2_features(df: pd.DataFrame) -> pd.DataFrame:
+    features = df.copy()
+    features["attacking_x"] = features.apply(attacking_x, axis=1)
+    features["pitch_third"] = features["attacking_x"].apply(pitch_third)
+    features["pitch_lane"] = features["location_y"].apply(pitch_lane)
+    features["distance_to_goal"] = features.apply(distance_to_goal, axis=1).round(3)
+    features["time_bucket"] = features.apply(time_bucket, axis=1)
+    features["game_state"] = features["score_diff"].apply(game_state)
+    features["leading"] = (features["game_state"] == "leading").astype(int)
+    features["drawing"] = (features["game_state"] == "drawing").astype(int)
+    features["trailing"] = (features["game_state"] == "trailing").astype(int)
+    features["goal_difference"] = features["score_diff"]
+    features["stage_category"] = features["stage"].apply(stage_category)
+    features["card_category"] = features["card_type"].apply(card_category)
+    features["referee_name"] = features["referee"]
+    return features
+
+
+def write_csv_with_optional_parquet(df: pd.DataFrame, output_dir: Path, stem: str) -> dict[str, Any]:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    csv_path = output_dir / f"{stem}.csv"
+    parquet_path = output_dir / f"{stem}.parquet"
     df.to_csv(csv_path, index=False)
     parquet_error = None
     try:
@@ -323,15 +430,55 @@ def main() -> None:
     except ImportError as exc:
         parquet_error = str(exc).splitlines()[0]
         parquet_path = None
+    return {
+        "output_csv": str(csv_path),
+        "output_parquet": str(parquet_path) if parquet_path else None,
+        "parquet_error": parquet_error,
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--data-root", type=Path, default=DEFAULT_DATA_ROOT)
+    parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
+    args = parser.parse_args()
+
+    df = build_dataset(args.data_root)
+    summary_path = args.output_dir / "fouls_dataset_summary.json"
+    phase2 = add_phase2_features(df)
+    phase2_dir = args.output_dir / "phase2"
+
+    phase1_outputs = write_csv_with_optional_parquet(df, args.output_dir, "fouls_dataset")
+    phase2_outputs = write_csv_with_optional_parquet(phase2, phase2_dir, "fouls_features_phase2")
 
     summary = {
         "rows": int(len(df)),
         "matches": int(df["match_id"].nunique()) if not df.empty else 0,
         "cards": df["card_type"].value_counts(dropna=False).to_dict() if not df.empty else {},
-        "output_csv": str(csv_path),
-        "output_parquet": str(parquet_path) if parquet_path else None,
-        "parquet_error": parquet_error,
+        "phase1_current": phase1_outputs,
+        "phase2_features": {
+            **phase2_outputs,
+            "rows": int(len(phase2)),
+            "columns": int(len(phase2.columns)),
+            "feature_columns": [
+                "attacking_x",
+                "pitch_third",
+                "pitch_lane",
+                "distance_to_goal",
+                "time_bucket",
+                "game_state",
+                "leading",
+                "drawing",
+                "trailing",
+                "goal_difference",
+                "stage_category",
+                "card_category",
+                "referee_name",
+                "referee_country",
+            ],
+        },
     }
+    args.output_dir.mkdir(parents=True, exist_ok=True)
     summary_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(summary, indent=2, ensure_ascii=False))
 

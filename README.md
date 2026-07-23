@@ -17,6 +17,8 @@ Outputs:
 - `outputs/refereeing/fouls_dataset_summary.json`
 - `outputs/refereeing/phase1/fouls_dataset_phase1.csv`
 - `outputs/refereeing/phase1/fouls_dataset_phase1.csv.sha256`
+- `outputs/refereeing/phase2/fouls_features_phase2.csv`
+- `outputs/refereeing/phase2/fouls_features_phase2.csv.sha256`
 
 To regenerate:
 
@@ -34,3 +36,32 @@ Main fields:
 - StatsBomb event fields: `minute`, `second`, `period`, `possession`, `play_pattern`, `counterpress`, `advantage`, `under_pressure`, `duration`, `location_x`, `location_y`
 
 The current score is calculated from goals that occurred before each foul, ordered by `period` and `index`.
+
+## Phase 2: Feature Engineering
+
+The same script also creates the phase 2 feature dataset at `outputs/refereeing/phase2/fouls_features_phase2.csv`.
+
+Location features:
+
+- `pitch_third`: `defensive third`, `middle third`, `attacking third`
+- `pitch_lane`: `central`, `half-space`, `wing`
+- `distance_to_goal`: Euclidean distance to the attacking goal in StatsBomb pitch units
+
+Time features:
+
+- `time_bucket`: `0-15`, `16-30`, `31-45+`, `46-60`, `61-75`, `76-90+`, `ET`
+
+Game-state features:
+
+- `game_state`: `leading`, `drawing`, `trailing`
+- `leading`, `drawing`, `trailing`
+- `goal_difference`
+
+Categorical features:
+
+- `stage_category`: `Group`, `R32`, `R16`, `Quarter`, `Semi`, `3rd`, `Final`
+- `card_category`: `no card`, `yellow`, `second yellow`, `red`
+- `referee_name`
+- `referee_country`
+
+Location features are calculated from the committing team's attacking perspective. Away-team locations are flipped on the x-axis before assigning thirds and calculating distance to goal.

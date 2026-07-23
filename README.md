@@ -90,3 +90,28 @@ Outputs:
 - `bad_behaviour_group_vs_knockout.csv`
 
 In phase 3, Bad Behaviour is measured as the card rate: cards divided by fouls.
+
+## Phase 4: 360 Exploration
+
+The `scripts/explore_360_fouls.py` script joins the phase 2 foul feature dataset with StatsBomb 360 freeze frames.
+
+To regenerate:
+
+```bash
+python scripts/explore_360_fouls.py
+```
+
+Outputs:
+
+- `outputs/refereeing/phase4_360/fouls_360_features.csv`
+- `outputs/refereeing/phase4_360/360_exploration_summary.json`
+- `outputs/refereeing/phase4_360/360_exploration_report.md`
+- `outputs/refereeing/phase4_360/360_by_card_category.csv`
+- `outputs/refereeing/phase4_360/360_by_zone.csv`
+- `outputs/refereeing/phase4_360/360_by_stage.csv`
+- `outputs/refereeing/phase4_360/360_by_referee.csv`
+- `outputs/refereeing/phase4_360/red_card_360_context.csv`
+
+The phase 4 dataset adds visibility/context proxies such as visible players, local player density, players within 5/10/15 StatsBomb units, nearest visible opponent, StatsBomb's nearest defender distance, defenders on the goal side of the actor, line-broken proxy, last-defender proxy, and free-space proxy.
+
+These features describe what is available in the 360 freeze frame, not the referee's literal field of view. Teammate/opponent labels are relative to the event actor, so attacker/defender interpretations should be treated as proxies and checked against video before strong claims.

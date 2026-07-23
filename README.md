@@ -115,3 +115,25 @@ Outputs:
 The phase 4 dataset adds visibility/context proxies such as visible players, local player density, players within 5/10/15 StatsBomb units, nearest visible opponent, StatsBomb's nearest defender distance, defenders on the goal side of the actor, line-broken proxy, last-defender proxy, and free-space proxy.
 
 These features describe what is available in the 360 freeze frame, not the referee's literal field of view. Teammate/opponent labels are relative to the event actor, so attacker/defender interpretations should be treated as proxies and checked against video before strong claims.
+
+## Phase 5: Hypothesis Generation
+
+The `scripts/generate_hypotheses.py` script reads the phase 4 360 feature dataset and writes an exploratory hypothesis report.
+
+To regenerate:
+
+```bash
+python scripts/generate_hypotheses.py
+```
+
+Outputs:
+
+- `outputs/refereeing/phase5_hypotheses/hypotheses_report.md`
+- `outputs/refereeing/phase5_hypotheses/hypotheses_summary.json`
+- `outputs/refereeing/phase5_hypotheses/card_vs_no_card_numeric.csv`
+- `outputs/refereeing/phase5_hypotheses/card_vs_no_card_categorical.csv`
+- `outputs/refereeing/phase5_hypotheses/card_associations.csv`
+- `outputs/refereeing/phase5_hypotheses/foul_clusters.csv`
+- `outputs/refereeing/phase5_hypotheses/cluster_profiles.csv`
+
+Phase 5 uses descriptive comparisons for card vs no-card fouls, simple k-means clustering for exploratory foul profiles, and association metrics including Cramer's V, Spearman rank correlation, and mutual information. The clustering is exploratory only and is not intended as a publishable model.

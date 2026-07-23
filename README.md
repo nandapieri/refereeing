@@ -219,3 +219,23 @@ Outputs:
 - `outputs/refereeing/phase5_4_decision_framework/decision_matrix.csv`
 
 Phase 5.4 separates features into Time, Match, Game State, Spatial, Tactical, Freeze Frame, Foul Context, and Outcome groups. It marks which variables are available to the referee at the moment of the foul and which should be excluded as leakage. The recommended operational target is binary `card`, while `disciplinary_decision` is reserved as the future multiclass label for `no_card`, `yellow`, `second_yellow`, and `red`.
+
+## Phase 6: Baseline Decision Models
+
+The `scripts/build_baseline_decision_models.py` script builds cumulative baseline models for expected card probability.
+
+To regenerate:
+
+```bash
+python scripts/build_baseline_decision_models.py
+```
+
+Outputs:
+
+- `outputs/refereeing/phase6_baseline_models/baseline_decision_models_report.md`
+- `outputs/refereeing/phase6_baseline_models/baseline_decision_models_summary.json`
+- `outputs/refereeing/phase6_baseline_models/model_metrics.csv`
+- `outputs/refereeing/phase6_baseline_models/test_predictions.csv`
+- `outputs/refereeing/phase6_baseline_models/match_split.json`
+
+The target is binary `card`. Models are evaluated with log loss, AUC, and Brier score using a train/test split by `match_id` to avoid leakage between fouls from the same match. Baseline models exclude post-foul outcomes, final match outcomes, and referee identity.

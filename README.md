@@ -157,3 +157,25 @@ Outputs:
 - `outputs/refereeing/phase5_1_decision_process/interaction_grid.csv`
 
 Phase 5.1 asks whether weak single-variable signals become stronger in context, such as late fouls plus counterpress, trailing plus counterpress, low-space situations with few defenders goal side, and central fouls with line-broken context.
+
+## Phase 5.2: All Pairwise Interactions
+
+The `scripts/generate_all_interactions.py` script creates binary flags and calculates every pairwise interaction.
+
+To regenerate:
+
+```bash
+python scripts/generate_all_interactions.py
+```
+
+Outputs:
+
+- `outputs/refereeing/phase5_2_all_interactions/all_interactions_report.md`
+- `outputs/refereeing/phase5_2_all_interactions/all_interactions_summary.json`
+- `outputs/refereeing/phase5_2_all_interactions/single_flags.csv`
+- `outputs/refereeing/phase5_2_all_interactions/binary_flags_matrix.csv`
+- `outputs/refereeing/phase5_2_all_interactions/all_pairwise_interactions.csv`
+- `outputs/refereeing/phase5_2_all_interactions/interactions_ranked_by_lift.csv`
+- `outputs/refereeing/phase5_2_all_interactions/interactions_ranked_by_incremental_lift.csv`
+
+For each pair `A+B`, the script compares `P(card | A)`, `P(card | B)`, and `P(card | A+B)`. The key incremental field is `incremental_lift_vs_best_single`, which measures how much the pair adds beyond the stronger individual flag.

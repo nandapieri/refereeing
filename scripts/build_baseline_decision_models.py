@@ -232,13 +232,37 @@ def svg_doc(width: int, height: int, body: str) -> str:
         f'viewBox="0 0 {width} {height}">\n'
         '<style>text{font-family:Arial,sans-serif;fill:#202124} .axis{stroke:#444;stroke-width:1} '
         '.grid{stroke:#ddd;stroke-width:1} .small{font-size:12px} .label{font-size:13px} '
-        '.title{font-size:18px;font-weight:700}</style>\n'
+        '.title{font-size:18px;font-weight:700} .subtitle{font-size:12px;fill:#5f6368}</style>\n'
+        f'<rect x="0" y="0" width="{width}" height="{height}" fill="white"/>\n'
         f"{body}\n</svg>\n"
     )
 
 
 def write_svg(path: Path, width: int, height: int, body: str) -> None:
     path.write_text(svg_doc(width, height, body), encoding="utf-8")
+
+
+def add_y_axis_ticks(body: list[str], left: int, top: int, plot_w: int, plot_h: int, max_value: float, ticks: int = 5) -> None:
+    for value in np.linspace(0, max_value, ticks):
+        y = top + plot_h - (value / max_value * plot_h if max_value else 0)
+        body.append(f'<line x1="{left-4}" y1="{y}" x2="{left}" y2="{y}" class="axis"/>')
+        body.append(f'<line x1="{left}" y1="{y}" x2="{left+plot_w}" y2="{y}" class="grid" opacity="0.45"/>')
+        body.append(f'<text x="{left-42}" y="{y+4}" class="small">{int(round(value))}</text>')
+
+
+def add_heatmap_legend(body: list[str], x: int, y: int, width: int, max_value: float, label: str) -> None:
+    steps = 12
+    for i in range(steps):
+        intensity = i / (steps - 1)
+        red = int(255 * intensity)
+        blue = int(180 * (1 - intensity))
+        body.append(
+            f'<rect x="{x + i * width / steps}" y="{y}" width="{width / steps + 1}" height="14" '
+            f'fill="rgb({red},80,{blue})"/>'
+        )
+    body.append(f'<text x="{x}" y="{y-8}" class="small">{html.escape(label)}</text>')
+    body.append(f'<text x="{x}" y="{y+32}" class="small">0</text>')
+    body.append(f'<text x="{x+width-36}" y="{y+32}" class="small">{max_value:.2f}</text>')
 
 
 def histogram_table(values: pd.Series, bins: np.ndarray) -> pd.DataFrame:
@@ -259,8 +283,10 @@ def plot_probability_distribution(preds: pd.DataFrame, output_dir: Path) -> None
     max_count = max(table["no_card_count"].max(), table["card_count"].max(), 1)
     bar_w = plot_w / len(table)
     body = [f'<text x="{left}" y="28" class="title">Predicted Probability Distribution</text>']
+    body.append(f'<text x="{left}" y="45" class="subtitle">Test fouls, model_6_advantage</text>')
     body += [f'<line x1="{left}" y1="{top+plot_h}" x2="{left+plot_w}" y2="{top+plot_h}" class="axis"/>']
     body += [f'<line x1="{left}" y1="{top}" x2="{left}" y2="{top+plot_h}" class="axis"/>']
+    add_y_axis_ticks(body, left, top, plot_w, plot_h, max_count)
     for i, row in table.iterrows():
         x = left + i * bar_w
         h1 = row["no_card_count"] / max_count * plot_h
@@ -272,6 +298,7 @@ def plot_probability_distribution(preds: pd.DataFrame, output_dir: Path) -> None
         body.append(f'<line x1="{x}" y1="{top+plot_h}" x2="{x}" y2="{top+plot_h+5}" class="axis"/>')
         body.append(f'<text x="{x-10}" y="{top+plot_h+24}" class="small">{tick:.1f}</text>')
     body.append(f'<text x="{left+plot_w/2-25}" y="{height-25}" class="label">P(card)</text>')
+    body.append(f'<text x="18" y="{top+165}" class="label" transform="rotate(-90 18,{top+165})">Foul count</text>')
     body.append(f'<rect x="{left+430}" y="20" width="14" height="14" fill="#4e79a7" opacity="0.55"/><text x="{left+450}" y="32" class="small">No card</text>')
     body.append(f'<rect x="{left+530}" y="20" width="14" height="14" fill="#e15759" opacity="0.65"/><text x="{left+550}" y="32" class="small">Card</text>')
     write_svg(output_dir / "probability_distribution.svg", width, height, "\n".join(body))
@@ -296,6 +323,7 @@ def plot_calibration(preds: pd.DataFrame, output_dir: Path) -> None:
     width, height = 520, 520
     left, top, size = 70, 55, 360
     body = [f'<text x="{left}" y="28" class="title">Calibration Plot</text>']
+    body.append(f'<text x="{left}" y="45" class="subtitle">Bubble size reflects fouls per probability bin</text>')
     body.append(f'<rect x="{left}" y="{top}" width="{size}" height="{size}" fill="white" stroke="#444"/>')
     for tick in np.linspace(0, 1, 6):
         x = left + tick * size
@@ -328,8 +356,10 @@ def plot_residual_histogram(preds: pd.DataFrame, output_dir: Path) -> None:
     max_count = max(table["count"].max(), 1)
     bar_w = plot_w / len(table)
     body = [f'<text x="{left}" y="26" class="title">Residuals: observed - predicted</text>']
+    body.append(f'<text x="{left}" y="42" class="subtitle">Positive residuals are cards the model underpredicted</text>')
     body += [f'<line x1="{left}" y1="{top+plot_h}" x2="{left+plot_w}" y2="{top+plot_h}" class="axis"/>']
     body += [f'<line x1="{left}" y1="{top}" x2="{left}" y2="{top+plot_h}" class="axis"/>']
+    add_y_axis_ticks(body, left, top, plot_w, plot_h, max_count)
     for i, row in table.iterrows():
         x = left + i * bar_w
         h = row["count"] / max_count * plot_h
@@ -338,6 +368,7 @@ def plot_residual_histogram(preds: pd.DataFrame, output_dir: Path) -> None:
         x = left + (tick + 1) / 2 * plot_w
         body.append(f'<text x="{x-12}" y="{top+plot_h+24}" class="small">{tick:.1f}</text>')
     body.append(f'<text x="{left+plot_w/2-38}" y="{height-25}" class="label">Residual</text>')
+    body.append(f'<text x="18" y="{top+150}" class="label" transform="rotate(-90 18,{top+150})">Foul count</text>')
     write_svg(output_dir / "residual_histogram.svg", width, height, "\n".join(body))
 
 
@@ -382,6 +413,7 @@ def plot_feature_group_contribution(metrics: pd.DataFrame, output_dir: Path) -> 
     left, top, plot_w, plot_h = 140, 45, 470, 260
     max_val = max(plot_df["delta_auc"].abs().max(), 0.001)
     body = [f'<text x="{left}" y="26" class="title">Feature Group Contribution: ΔAUC</text>']
+    body.append(f'<text x="{left}" y="42" class="subtitle">Incremental change from the previous model</text>')
     for i, row in plot_df.iterrows():
         y = top + (i - 1) * 46
         w = max(0, row["delta_auc"]) / max_val * plot_w
@@ -429,6 +461,7 @@ def plot_reliability(preds: pd.DataFrame, output_dir: Path) -> None:
     left, top, plot_w, plot_h = 170, 45, 500, 330
     max_loss = max(plot_df["log_loss"].max(), 0.001)
     body = [f'<text x="{left}" y="26" class="title">Reliability by Group: Log Loss</text>']
+    body.append(f'<text x="{left}" y="42" class="subtitle">Lower is better; groups are from the held-out match split</text>')
     for i, row in plot_df.sort_values("log_loss").iterrows():
         idx = list(plot_df.sort_values("log_loss").index).index(i)
         y = top + idx * 25
@@ -461,7 +494,8 @@ def plot_heatmaps(preds: pd.DataFrame, output_dir: Path) -> None:
         left, top, field_w, field_h = 70, 70, 600, 400
         max_val = max(grid[value_col].max(), 0.001)
         body = [f'<text x="{left}" y="35" class="title">{title}</text>']
-        body.append(f'<rect x="{left}" y="{top}" width="{field_w}" height="{field_h}" fill="#f7f7f7" stroke="#333"/>')
+        body.append(f'<text x="{left}" y="52" class="subtitle">Held-out fouls binned by StatsBomb x/y location</text>')
+        body.append(f'<rect x="{left}" y="{top}" width="{field_w}" height="{field_h}" fill="#fbfbfb" stroke="#333"/>')
         cell_w = field_w / 12
         cell_h = field_h / 8
         for _, row in grid.iterrows():
@@ -471,7 +505,23 @@ def plot_heatmaps(preds: pd.DataFrame, output_dir: Path) -> None:
             red = int(255 * intensity)
             blue = int(180 * (1 - intensity))
             body.append(f'<rect x="{x}" y="{y}" width="{cell_w}" height="{cell_h}" fill="rgb({red},80,{blue})" opacity="0.75"/>')
-        body.append(f'<text x="{left}" y="{top+field_h+28}" class="small">StatsBomb pitch coordinates. Darker red = higher value.</text>')
+        body.append(f'<rect x="{left}" y="{top}" width="{field_w}" height="{field_h}" fill="none" stroke="#333"/>')
+        body.append(f'<line x1="{left+field_w/2}" y1="{top}" x2="{left+field_w/2}" y2="{top+field_h}" stroke="#333" opacity="0.55"/>')
+        body.append(f'<circle cx="{left+field_w/2}" cy="{top+field_h/2}" r="45" fill="none" stroke="#333" opacity="0.45"/>')
+        body.append(f'<rect x="{left}" y="{top+field_h*0.25}" width="{field_w*0.15}" height="{field_h*0.5}" fill="none" stroke="#333" opacity="0.45"/>')
+        body.append(f'<rect x="{left+field_w*0.85}" y="{top+field_h*0.25}" width="{field_w*0.15}" height="{field_h*0.5}" fill="none" stroke="#333" opacity="0.45"/>')
+        for tick in [0, 30, 60, 90, 120]:
+            x = left + tick / 120 * field_w
+            body.append(f'<line x1="{x}" y1="{top+field_h}" x2="{x}" y2="{top+field_h+5}" class="axis"/>')
+            body.append(f'<text x="{x-10}" y="{top+field_h+22}" class="small">{tick}</text>')
+        for tick in [0, 20, 40, 60, 80]:
+            y = top + tick / 80 * field_h
+            body.append(f'<line x1="{left-5}" y1="{y}" x2="{left}" y2="{y}" class="axis"/>')
+            body.append(f'<text x="{left-35}" y="{y+4}" class="small">{tick}</text>')
+        body.append(f'<text x="{left+field_w/2-18}" y="{top+field_h+45}" class="label">x</text>')
+        body.append(f'<text x="{left-54}" y="{top+field_h/2}" class="label" transform="rotate(-90 {left-54},{top+field_h/2})">y</text>')
+        add_heatmap_legend(body, left + field_w + 25, top + 35, 70, max_val, value_col.replace("_", " "))
+        body.append(f'<text x="{left}" y="{top+field_h+68}" class="small">Darker red = higher value. Cells use only held-out test fouls.</text>')
         write_svg(output_dir / filename, width, height, "\n".join(body))
 
     draw("predicted_mean", "heatmap_predicted_probability.svg", "Predicted Card Probability Heatmap")
@@ -494,6 +544,7 @@ def plot_expected_observed_matrix(preds: pd.DataFrame, output_dir: Path) -> None
     width, height = 560, 420
     left, top, cell_w, cell_h = 130, 90, 160, 110
     body = [f'<text x="90" y="35" class="title">Expected x Observed Matrix</text>']
+    body.append(f'<text x="90" y="54" class="subtitle">High/low expected split uses the test-set card rate threshold</text>')
     body.append(f'<text x="{left+cell_w*0.65}" y="65" class="label">Observed</text>')
     body.append(f'<text x="20" y="{top+cell_h}" class="label" transform="rotate(-90 20,{top+cell_h})">Expected</text>')
     cols = ["No card", "Card"]
@@ -511,6 +562,7 @@ def plot_expected_observed_matrix(preds: pd.DataFrame, output_dir: Path) -> None
             y = top + i * cell_h
             body.append(f'<rect x="{x}" y="{y}" width="{cell_w}" height="{cell_h}" fill="{color}" opacity="0.35" stroke="#333"/>')
             body.append(f'<text x="{x+62}" y="{y+58}" class="title">{count}</text>')
+            body.append(f'<text x="{x+48}" y="{y+82}" class="small">fouls</text>')
     body.append(f'<text x="{left}" y="{height-35}" class="small">High threshold = test-set card rate ({threshold:.3f}). Red cells are surprises.</text>')
     write_svg(output_dir / "expected_observed_matrix.svg", width, height, "\n".join(body))
 

@@ -179,3 +179,25 @@ Outputs:
 - `outputs/refereeing/phase5_2_all_interactions/interactions_ranked_by_incremental_lift.csv`
 
 For each pair `A+B`, the script compares `P(card | A)`, `P(card | B)`, and `P(card | A+B)`. The key incremental field is `incremental_lift_vs_best_single`, which measures how much the pair adds beyond the stronger individual flag.
+
+## Phase 5.3: Interaction Stress Tests
+
+The `scripts/stress_test_interactions.py` script takes the most promising interactions from phase 5.2 and tries to weaken them with simple model checks.
+
+To regenerate:
+
+```bash
+python scripts/stress_test_interactions.py
+```
+
+Outputs:
+
+- `outputs/refereeing/phase5_3_stress_tests/stress_test_report.md`
+- `outputs/refereeing/phase5_3_stress_tests/stress_test_summary.json`
+- `outputs/refereeing/phase5_3_stress_tests/tested_interactions.csv`
+- `outputs/refereeing/phase5_3_stress_tests/logistic_interaction_coefficients.csv`
+- `outputs/refereeing/phase5_3_stress_tests/shallow_tree_split_scan.csv`
+- `outputs/refereeing/phase5_3_stress_tests/gam_like_shape_scan.csv`
+- `outputs/refereeing/phase5_3_stress_tests/interaction_stress_test_verdicts.csv`
+
+Because modeling libraries are not installed in the local environment, phase 5.3 uses lightweight NumPy/Pandas implementations: logistic regression with main effects, a shallow high-card leaf scan, and a GAM-like additive bin scan. These are stress tests for hypothesis generation, not publishable models.

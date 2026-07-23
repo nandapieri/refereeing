@@ -137,3 +137,23 @@ Outputs:
 - `outputs/refereeing/phase5_hypotheses/cluster_profiles.csv`
 
 Phase 5 uses descriptive comparisons for card vs no-card fouls, simple k-means clustering for exploratory foul profiles, and association metrics including Cramer's V, Spearman rank correlation, and mutual information. The clustering is exploratory only and is not intended as a publishable model.
+
+## Phase 5.1: Decision Process Exploration
+
+The `scripts/explore_decision_process.py` script tests simple interaction rules for card decisions.
+
+To regenerate:
+
+```bash
+python scripts/explore_decision_process.py
+```
+
+Outputs:
+
+- `outputs/refereeing/phase5_1_decision_process/decision_process_report.md`
+- `outputs/refereeing/phase5_1_decision_process/decision_process_summary.json`
+- `outputs/refereeing/phase5_1_decision_process/question_rules.csv`
+- `outputs/refereeing/phase5_1_decision_process/counterpress_contexts.csv`
+- `outputs/refereeing/phase5_1_decision_process/interaction_grid.csv`
+
+Phase 5.1 asks whether weak single-variable signals become stronger in context, such as late fouls plus counterpress, trailing plus counterpress, low-space situations with few defenders goal side, and central fouls with line-broken context.

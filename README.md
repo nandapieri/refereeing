@@ -13,8 +13,10 @@ Inputs:
 
 Outputs:
 
-- `/Users/fernanda/Projetos/world-cup/data/processed/refereeing/fouls_dataset.csv`
-- `/Users/fernanda/Projetos/world-cup/data/processed/refereeing/fouls_dataset_summary.json`
+- `outputs/refereeing/fouls_dataset.csv`
+- `outputs/refereeing/fouls_dataset_summary.json`
+- `outputs/refereeing/phase1/fouls_dataset_phase1.csv`
+- `outputs/refereeing/phase1/fouls_dataset_phase1.csv.sha256`
 
 To regenerate:
 

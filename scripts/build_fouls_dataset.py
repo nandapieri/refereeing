@@ -12,7 +12,8 @@ import pandas as pd
 
 
 DEFAULT_DATA_ROOT = Path("/Users/fernanda/Projetos/world-cup/data")
-DEFAULT_OUTPUT_DIR = DEFAULT_DATA_ROOT / "processed" / "refereeing"
+DEFAULT_PROJECT_ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_OUTPUT_DIR = DEFAULT_PROJECT_ROOT / "outputs" / "refereeing"
 
 
 def load_json(path: Path) -> Any:

@@ -201,3 +201,21 @@ Outputs:
 - `outputs/refereeing/phase5_3_stress_tests/interaction_stress_test_verdicts.csv`
 
 Because modeling libraries are not installed in the local environment, phase 5.3 uses lightweight NumPy/Pandas implementations: logistic regression with main effects, a shallow high-card leaf scan, and a GAM-like additive bin scan. These are stress tests for hypothesis generation, not publishable models.
+
+## Phase 5.4: Decision Framework
+
+The `scripts/build_decision_framework.py` script defines the moment-of-foul decision space for future modeling.
+
+To regenerate:
+
+```bash
+python scripts/build_decision_framework.py
+```
+
+Outputs:
+
+- `outputs/refereeing/phase5_4_decision_framework/decision_framework_report.md`
+- `outputs/refereeing/phase5_4_decision_framework/decision_framework_summary.json`
+- `outputs/refereeing/phase5_4_decision_framework/decision_matrix.csv`
+
+Phase 5.4 separates features into Time, Match, Game State, Spatial, Tactical, Freeze Frame, Foul Context, and Outcome groups. It marks which variables are available to the referee at the moment of the foul and which should be excluded as leakage. The recommended operational target is binary `card`, while `disciplinary_decision` is reserved as the future multiclass label for `no_card`, `yellow`, `second_yellow`, and `red`.

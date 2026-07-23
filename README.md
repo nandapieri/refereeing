@@ -65,3 +65,28 @@ Categorical features:
 - `referee_country`
 
 Location features are calculated from the committing team's attacking perspective. Away-team locations are flipped on the x-axis before assigning thirds and calculating distance to goal.
+
+## Phase 3: Dataset Exploration
+
+The `scripts/explore_fouls_dataset.py` script reads the phase 2 feature dataset and writes descriptive exploration outputs to `outputs/refereeing/phase3`.
+
+To regenerate:
+
+```bash
+python scripts/explore_fouls_dataset.py
+```
+
+Outputs:
+
+- `exploration_summary.json`
+- `exploration_report.md`
+- `cards_by_stage.csv`
+- `cards_by_referee.csv`
+- `cards_by_zone.csv`
+- `cards_by_minute.csv`
+- `top_card_locations.csv`
+- `referee_advantage_rates.csv`
+- `red_zones.csv`
+- `bad_behaviour_group_vs_knockout.csv`
+
+In phase 3, Bad Behaviour is measured as the card rate: cards divided by fouls.
